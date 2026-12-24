@@ -1,156 +1,136 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bootstrap demo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Nunito&family=Pixelify+Sans&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <style>
-        body{
-            background-color: antiquewhite;
-        }
-        .navbar {
-            background-color: black;
-        }
-        .logo{
-            margin-left: 20px;
-            font-family: 'Dancing Script', cursive;
-            font-family: 'Nunito', sans-serif;
-            font-family: 'Pixelify Sans', sans-serif;
-            font-size: large;
-        }
-        .navbar-brand {
-            margin-right: 20px; /* Add margin to the right of the brand */
-            padding: 10px; /* Add padding to the brand */
-            font-size: 1.5rem; /* Increase font size of the brand */
-            transition: color 0.3s;
-        }
-
-        .navbar-nav {
-            margin-right: 60px;
-             /* Increase the spacing to the right */
-            padding-right: 30px;
-        }
-
-        .nav-link {
-            margin: 0 10px; /* Add margin to the individual nav links */
-            padding: 10px; /* Add padding to the individual nav links */
-            font-size: 1.2rem; /* Increase font size of the nav links */
-            transition: color 0.3s;
-        }
-        .nav-link:hover {
-            color: #ffc107; /* Change text color on hover */
-        }
-        .navbar-brand:hover {
-            color: #ffc107; /* Change text color on hover */
-        }
-       
-        .feature {
-            display: flex;
-            flex-direction: column;
-            text-align: center;
-            height: 300px; /* Set a fixed height for each feature */
-        }
-
-        .feature img {
-            flex: 1; /* Let the image grow to fill the available space */
-            max-height: 100%; /* Ensure the image doesn't exceed the container height */
-            object-fit: cover; /* Maintain aspect ratio and cover the container */
-            margin-bottom: 10px;
-        }
-    </style>
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg bg-black">
-        <div class="container-fluid">
-            <a class="navbar-brand text-light logo" href="#">Cab-Share</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse justify-content-end " id="navbarSupportedContent">
-                <ul class="navbar-nav nav ">
-                    <li class="nav-item">
-                        <a class="nav-link active text-light" aria-current="page" href="#">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active text-light" aria-current="page" href="#">About</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active text-light" aria-current="page" href="#">Service</a>
-                    </li>
-                    <li class="nav-item nav nav-underline">
-                        <a class="nav-link text-light" href="/login">Login</a>
-                    </li>
-                    <!-- Uncomment the following lines to add Logout button -->
-                    <!-- <li class="nav-item">
-                        <a class="nav-link text-light" href="#">Logout</a>
-                    </li> -->
-                </ul>
-            </div>
-        </div>
-    </nav>
-
-    <div class="container-fluid">
-        <div class="row">
-            <!-- First Half -->
-            <div class="col-6 half-section">
-                <!-- Content for the first half goes here -->
-                <div>
-                    <img src="static/users/images/langimg.png" alt="Description of the image">
-                </div>
-            </div>
-
-            <!-- Second Half -->
-            <div class="col-6 half-section d-flex align-items-center justify-content-center">
-                <!-- Content for the second half goes here -->
-                <div>
-                    <h1>Share a Ride, Share the Fare!</h1>
-                    <p>Find rides, save money, and reduce your carbon footprint.</p>
-                    <a href="/login" class="btn btn-primary">Get Started</a>
+{% extends 'users/base.html' %}
+{% load static %}
+{% block title %}Cab-Share: share a ride, share the fare{% endblock %}
+{% block body %}
+<main id="main">
+    <section class="hero container">
+        <div class="hero__head">
+            <h1><span>Share a ride,</span> <span>share the fare.</span></h1>
+            <div class="hero__side">
+                <p>Find people going your way and split one cab.</p>
+                <div class="hero__actions">
+                    <a class="btn" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}{% url 'signup' %}{% endif %}">Get started</a>
+                    <a class="btn btn--quiet" href="#trips">See trips</a>
                 </div>
             </div>
         </div>
+        <div class="split" data-split data-n="4">
+            <div class="split__stage" aria-hidden="true">
+                <div class="split__panel" style="--i:0"><div class="split__cell"><span class="split__who">You</span><span class="split__sum" data-sum>₹300</span></div></div>
+                <div class="split__panel" style="--i:1"><div class="split__cell"><span class="split__who">Second seat</span><span class="split__sum" data-sum>₹300</span></div></div>
+                <div class="split__panel" style="--i:2"><div class="split__cell"><span class="split__who">Third seat</span><span class="split__sum" data-sum>₹300</span></div></div>
+                <div class="split__panel" style="--i:3"><div class="split__cell"><span class="split__who">Fourth seat</span><span class="split__sum" data-sum>₹300</span></div></div>
+            </div>
+            <div class="split__controls">
+                <label class="split__fare">Try your fare, ₹ <input class="input" data-fare type="number" inputmode="numeric" min="1" max="9999" value="1200"></label>
+                <fieldset class="seg">
+                    <legend>People</legend>
+                    <input type="radio" name="riders" id="riders1" value="1"><label for="riders1">1</label>
+                    <input type="radio" name="riders" id="riders2" value="2"><label for="riders2">2</label>
+                    <input type="radio" name="riders" id="riders3" value="3"><label for="riders3">3</label>
+                    <input type="radio" name="riders" id="riders4" value="4" checked><label for="riders4">4</label>
+                </fieldset>
+                <p class="split__result" data-result aria-live="polite">Four of you, ₹300 each</p>
+            </div>
+        </div>
+    </section>
 
+    <section class="flow section" id="how">
         <div class="container">
-            <div class="row">
-                <!-- Feature 1 -->
-                <div class="col-md-4 mb-4">
-                    <div class="feature">
-                        <img src="static/users/images/book.png" alt="booking a cab" class="img-fluid mb-3">
-                        <h2>Easy Booking</h2>
-                        <p>Book a cab with just a few clicks. No hassle, no waiting.</p>
-                    </div>
-                </div>
-    
-                <!-- Feature 2 -->
-                <div class="col-md-4 mb-4">
-                    <div class="feature">
-                        <img src="static/users/images/afford.png" alt="Description of the image" class="img-fluid mb-3">
-                        <h2>Affordable</h2>
-                        <p>Save money by sharing your ride expenses with others.</p>
-                    </div>
-                </div>
-    
-                <!-- Feature 3 -->
-                <div class="col-md-4 mb-4">
-                    <div class="feature">
-                        <img src="static/users/images/env.png" alt="Description of the image" class="img-fluid mb-3">
-                        <h2>Environmentally Friendly</h2>
-                        <p>Reduce pollution by sharing rides and decreasing the number of vehicles on the road.</p>
-                    </div>
-                </div>
+            <div class="section__head">
+                <h2>Post a trip, or join one.</h2>
+                <p>Whoever posts the trip picks who rides. Everyone splits the cab.</p>
+            </div>
+            <svg class="flow__wide" viewBox="-2 0 1204 452" role="img" aria-label="Diagram: one person posts a trip and it appears on the board. Another person finds it and asks to join with a message. The poster accepts, which fills a seat, or declines, and the other person tries another trip.">
+                <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+                <text class="lane" x="0" y="40">If you post</text><text class="lane" x="0" y="280">If you join</text>
+                <g marker-end="url(#head)">
+                    <path d="M200 152V298"/><path d="M240 344H318"/><path d="M440 300V154"/><path d="M560 108H638"/>
+                    <path d="M440 64V32q0-8 8-8H1072q8 0 8 8V62"/><path d="M760 152V298"/>
+                    <path class="is-back" d="M1080 152V420q0 8-8 8H128q-8 0-8-8V390"/>
+                </g>
+                <rect class="mask" x="820" y="412" width="140" height="32"/><text x="890" y="433" text-anchor="middle">try another trip</text>
+                <rect x="0" y="64" width="240" height="88" rx="10"/><text class="t" x="20" y="102">Post a trip</text><text x="20" y="128">Time, route, open seats</text>
+                <rect x="0" y="300" width="240" height="88" rx="10"/><text class="t" x="20" y="338">Find your trip</text><text x="20" y="364">Search the board</text>
+                <rect x="320" y="300" width="240" height="88" rx="10"/><text class="t" x="340" y="338">Ask to join</text><text x="340" y="364">Add a short message</text>
+                <rect x="320" y="64" width="240" height="88" rx="10"/><text class="t" x="340" y="102">Read the message</text><text x="340" y="128">You decide who rides</text>
+                <rect class="is-you" x="640" y="64" width="240" height="88" rx="10"/><text class="t" x="660" y="102">Accept</text><text x="660" y="128">One open seat fewer</text>
+                <rect x="960" y="64" width="240" height="88" rx="10"/><text class="t" x="980" y="102">Decline</text><text x="980" y="128">The seat stays open</text>
+                <rect class="is-in" x="640" y="300" width="240" height="88" rx="10"/><text class="t" x="660" y="338">You’re in the cab</text><text x="660" y="364">Split the fare</text>
+            </svg>
+            <svg class="flow__tall" viewBox="-20 0 400 616" role="img" aria-label="Diagram: one person posts a trip and it appears on the board. Another person finds it and asks to join with a message. The poster accepts, which fills a seat, or declines, and the other person tries another trip.">
+                <defs><marker id="head-tall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+                <text class="lane" x="0" y="26">If you post</text><text class="lane" x="192" y="26">If you join</text>
+                <g marker-end="url(#head-tall)">
+                    <path d="M168 86H268q8 0 8 8V150"/><path d="M276 236V274"/><path d="M192 318H170"/><path d="M84 360V398"/><path d="M168 442H190"/>
+                    <path d="M0 334H-6q-8 0-8 8V558q0 8 8 8H-2"/>
+                    <path class="is-back" d="M168 566H366q8 0 8-8V202q0-8-8-8H362"/>
+                </g>
+                <rect class="mask" x="206" y="552" width="124" height="28"/><text x="268" y="571" text-anchor="middle">try another trip</text>
+                <rect x="0" y="44" width="168" height="84" rx="10"/><text class="t" x="14" y="80">Post a trip</text><text x="14" y="105">Time, route, seats</text>
+                <rect x="192" y="152" width="168" height="84" rx="10"/><text class="t" x="206" y="188">Find your trip</text><text x="206" y="213">Search the board</text>
+                <rect x="192" y="276" width="168" height="84" rx="10"/><text class="t" x="206" y="312">Ask to join</text><text x="206" y="337">With a message</text>
+                <rect x="0" y="276" width="168" height="84" rx="10"/><text class="t" x="14" y="312">Read it</text><text x="14" y="337">You decide</text>
+                <rect class="is-you" x="0" y="400" width="168" height="84" rx="10"/><text class="t" x="14" y="436">Accept</text><text x="14" y="461">One seat fewer</text>
+                <rect class="is-in" x="192" y="400" width="168" height="84" rx="10"/><text class="t" x="206" y="436">You’re in</text><text x="206" y="461">Split the fare</text>
+                <rect x="0" y="524" width="168" height="84" rx="10"/><text class="t" x="14" y="560">Decline</text><text x="14" y="585">Seat stays open</text>
+            </svg>
+        </div>
+    </section>
+
+    <section class="section" id="trips">
+        <div class="container">
+            <div class="section__head">
+                <h2>Leaving soon</h2>
+                {% if trips %}<div class="rail__nav">
+                    <button class="btn btn--quiet" type="button" data-rail-nav aria-label="Previous trips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                    <button class="btn btn--quiet" type="button" data-rail-nav aria-label="More trips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div>{% endif %}
+            </div>
+            {% if trips %}
+            <ul class="rail" data-rail>
+                {% for trip in trips %}
+                <li><a class="ticket" href="{% url 'home' %}" draggable="false">
+                    <span class="ticket__day"><span>{{ trip.trip_date_time|date:"D j M" }}</span><span>{{ trip.no_passengers }} seat{{ trip.no_passengers|pluralize }} open</span></span>
+                    <span class="ticket__time display">{{ trip.trip_date_time|date:"H:i" }}</span>
+                    <span class="ticket__where">{{ trip.desc }}</span>
+                </a></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty">
+                <h3>The board is empty.</h3>
+                <p>Post the first trip and people going your way can ask to join.</p>
+                <a class="btn" href="{% url 'addrequests' %}">Post a trip</a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="squeeze section">
+        <div class="container">
+            <h2><span>Four people,</span> <span>one cab.</span></h2>
+            <p>Sharing a ride means fewer vehicles on the road and less pollution.</p>
+        </div>
+    </section>
+
+    <footer class="signoff">
+        <div class="section container">
+            <div class="signoff__top">
+                <h2>Going somewhere?</h2>
+                <a class="btn" href="{% url 'addrequests' %}">Post a trip</a>
+            </div>
+            <div class="signoff__foot">
+                <span class="wordmark">Cab-Share</span>
+                <nav aria-label="Footer">
+                    <a href="#how">How it works</a>
+                    <a href="#trips">Trips</a>
+                    {% if user.is_authenticated %}<a href="{% url 'profile' %}">Profile</a>{% else %}<a href="{% url 'login' %}">Log in</a>
+                    <a href="{% url 'signup' %}">Sign up</a>{% endif %}
+                </nav>
             </div>
         </div>
-    
-    
-    
-    
-    </div>
-    <!-- Your content goes here -->
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-ho+2rO5EofzKxJv3jIdt+5A/lP6fiTN+TE5tbbvXGTCeMSojMEq0L3dWVvoKxNh" crossorigin="anonymous"></script>
-</body>
-</html>
+    </footer>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'users/vendor/smooothy/smooothy.min.js' %}"></script>{% endblock %}

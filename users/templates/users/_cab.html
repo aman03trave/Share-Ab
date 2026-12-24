@@ -1,0 +1,5 @@
+<ul class="cab {{ size }}" aria-label="Seats in this cab">
+    <li class="seat--you"><span>You</span></li>
+    {% for rider in trip.riders %}<li class="seat--{{ forloop.counter }}"><span>{% firstof rider.person.name rider.user.username %}</span></li>{% endfor %}
+    {% if trip.open_columns is not None %}{% for seat in trip.open_columns %}<li class="seat--open"><span>Open</span></li>{% endfor %}{% elif trip.no_passengers %}<li class="seat--open"><span>{{ trip.no_passengers }} open seats</span></li>{% endif %}
+</ul>

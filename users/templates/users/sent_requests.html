@@ -1,0 +1,26 @@
+{% extends 'users/base.html' %}
+{% block title %}Asked to join · Cab-Share{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Asked to join</h1></div>
+{% if asks %}
+<ul class="trips">
+    {% for ask in asks %}
+    <li class="trip{% if ask.status == 1 %} trip--in{% endif %}">
+        <time class="trip__time" datetime="{{ ask.request.trip_date_time|date:'c' }}">{{ ask.request.trip_date_time|date:"H:i" }}</time>
+        <div class="trip__what">
+            <p class="trip__where">{{ ask.request.desc }}</p>
+            <p class="trip__meta who">{% include 'users/_avatar.html' with person=ask.owner_person name=ask.request.request_owner.username %}{% firstof ask.owner_person.name ask.request.request_owner.username %}</p>
+        </div>
+        <p class="trip__seats">{{ ask.request.trip_date_time|date:"D j M" }}</p>
+        <div class="trip__do"><p class="trip__state">{% if ask.status == 1 %}You’re in this cab{% elif ask.status == -1 %}Declined{% else %}Waiting for an answer{% endif %}</p></div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+    <h2>You haven’t asked to join a trip.</h2>
+    <p>Find one going your way and send a short message. The answer shows up here.</p>
+    <a class="btn" href="{% url 'home' %}">Find a trip</a>
+</div>
+{% endif %}
+{% endblock %}

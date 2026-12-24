@@ -1,0 +1,60 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Cab-Share{% endblock %}</title>
+    <meta name="description" content="{% block description %}Find people going your way, share one cab and split the fare.{% endblock %}">
+    <meta name="theme-color" content="#3a1029">
+    <link rel="icon" href="{% static 'users/favicon.svg' %}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,700..800&family=Onest:wght@400..700&display=swap" rel="stylesheet">
+    <link href="{% static 'users/css/site.css' %}" rel="stylesheet">
+    <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="{% if user.is_authenticated %}has-tabs {% endif %}{% block ground %}{% endblock %}">
+    <a class="skip" href="#main">Skip to content</a>
+    {% with page=request.resolver_match.url_name %}
+    <header class="bar{% if user.is_authenticated %} bar--app{% endif %}">
+        <a class="wordmark" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}{% url 'landing' %}{% endif %}" aria-label="Cab-Share, home"><span>Cab-</span><span>Share</span></a>
+        <nav class="bar__links" aria-label="Main">
+            {% if user.is_authenticated %}
+            <a class="only-wide" href="{% url 'home' %}"{% if page == 'home' %} aria-current="page"{% endif %}>Trips</a>
+            <a class="only-wide" href="{% url 'myrequests' %}"{% if page == 'myrequests' or page == 'myrequests_single' %} aria-current="page"{% endif %}>My trips</a>
+            <a class="only-wide" href="{% url 'sent_requests_status' %}"{% if page == 'sent_requests_status' %} aria-current="page"{% endif %}>Asked to join</a>
+            <a class="only-wide" href="{% url 'profile' %}"{% if page == 'profile' or page == 'editprofile' %} aria-current="page"{% endif %}>Profile</a>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+            <a class="btn btn--you btn--small only-wide" href="{% url 'addrequests' %}">Post a trip</a>
+            {% else %}
+            <a class="only-wide" href="{% url 'landing' %}#how">How it works</a>
+            <a class="only-wide" href="{% url 'landing' %}#trips">Trips</a>
+            <a href="{% url 'login' %}"{% if page == 'login' %} aria-current="page"{% endif %}>Log in</a>
+            <a class="btn btn--you btn--small" href="{% url 'signup' %}">Sign up</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% block body %}
+    <main id="main" class="app">
+        <div class="container container--app">
+            {% include 'users/_notices.html' %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    {% endblock %}
+
+    {% if user.is_authenticated %}
+    <nav class="tabs" aria-label="Main, small screens">
+        <a href="{% url 'home' %}"{% if page == 'home' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Trips</a>
+        <a href="{% url 'myrequests' %}"{% if page == 'myrequests' or page == 'myrequests_single' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M8 4v16M16 4v16"/></svg>My trips</a>
+        <a href="{% url 'addrequests' %}"{% if page == 'addrequests' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Post</a>
+        <a href="{% url 'sent_requests_status' %}"{% if page == 'sent_requests_status' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H3v13h5v4l5-4h8z"/></svg>Asked</a>
+        <a href="{% url 'profile' %}"{% if page == 'profile' or page == 'editprofile' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+    </nav>
+    {% endif %}
+    {% endwith %}
+    {% block scripts %}{% endblock %}
+    <script src="{% static 'users/js/site.js' %}"></script>
+</body>
+</html>

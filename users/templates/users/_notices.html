@@ -1,0 +1,1 @@
+{% if messages %}<div class="notices">{% for message in messages %}<p class="notice notice--{{ message.level_tag }}" role="{% if message.level_tag == 'success' %}status{% else %}alert{% endif %}">{{ message }}</p>{% endfor %}</div>{% endif %}

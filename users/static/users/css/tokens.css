@@ -1,0 +1,43 @@
+:root {
+  /* spacing */
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+
+  /* type */
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.5rem; --text-2xl: 2rem; --text-3xl: 2.625rem;
+  --text-display: clamp(3rem, 7.4vw, 6.75rem);
+  --text-section: clamp(2.5rem, 5vw, 4.5rem);
+  --text-page: clamp(2.5rem, 4vw, 3.5rem);
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --font-display: "Anek Latin", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-body: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.035em;
+
+  /* Anek's width axis: a share gets narrower as the cab fills */
+  --wide: 125%; --normal: 100%; --narrow: 75%;
+
+  /* surfaces and ink: jamun, never grey */
+  --color-paper: oklch(98.5% 0.004 345); --color-paper-2: oklch(95.5% 0.009 345); --color-paper-3: oklch(91.5% 0.014 345);
+  --color-ink: oklch(25% 0.075 345); --color-ink-2: oklch(38% 0.06 345); --color-ink-lift: oklch(33% 0.085 345); --color-muted: oklch(48% 0.04 345);
+  --color-rule: oklch(87% 0.018 345);
+
+  /* seats: marigold is always you, the others are whoever gets in */
+  --color-you: oklch(83% 0.165 82); --color-you-press: oklch(78% 0.165 80);
+  --color-two: oklch(78% 0.125 5); --color-three: oklch(84% 0.13 145); --color-four: oklch(82% 0.085 235);
+  --color-focus: var(--color-ink);
+  --color-error: oklch(48% 0.19 27); --color-error-paper: oklch(94% 0.035 27);
+
+  /* shape */
+  --radius-panel: 24px; --radius-control: 12px; --radius-small: 8px;
+  --shadow-bar: 0 10px 30px -12px oklch(25% 0.075 345 / 0.45);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-split: 720ms;
+
+  /* layout */
+  --container: 1408px; --container-app: 1120px; --gutter: 32px;
+  --control: 48px; --bar: 60px;
+  --z-raised: 10; --z-nav: 300; --z-toast: 500;
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --radius-panel: 20px; } }

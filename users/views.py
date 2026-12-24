@@ -10,19 +10,65 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
+from django.db import transaction
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 import random
 import string
 
 
+# Status values used by Requested_users_status
+WAITING, ACCEPTED, DECLINED = 0, 1, -1
+
+
+def upcoming_trips():
+    return (Request.objects
+            .filter(trip_date_time__date__gte=timezone.localdate())
+            .select_related('request_owner')
+            .order_by('trip_date_time'))
+
+
+def people_by_user(user_ids):
+    people = Person.objects.filter(user_cred_id__in=set(user_ids))
+    return {person.user_cred_id_id: person for person in people}
+
+
+def attach_riders(trips):
+    """Give each trip its accepted riders and the number of people still waiting."""
+    trips = list(trips)
+    by_id = {trip.id: trip for trip in trips}
+    for trip in trips:
+        trip.riders, trip.waiting = [], 0
+    statuses = list(Requested_users_status.objects
+                    .filter(request__in=trips).prefetch_related('user'))
+    people = people_by_user(u.id for s in statuses for u in s.user.all())
+    for status in statuses:
+        trip = by_id[status.request_id]
+        if status.status == WAITING:
+            trip.waiting += 1
+        elif status.status == ACCEPTED:
+            for user in status.user.all():
+                trip.riders.append({'user': user, 'person': people.get(user.id)})
+    for trip in trips:
+        # One column per open seat, until there are too many to read.
+        few = 1 + len(trip.riders) + trip.no_passengers <= 6
+        trip.open_columns = range(trip.no_passengers) if few else None
+    return trips
+
+
+def trip_url(trip):
+    return f"{reverse('myrequests_single')}?request_id={trip.id}"
+
+
 # Create your views here.
 def landing(request):
-    return render(request,'users/landing.html')
+    trips = upcoming_trips().filter(no_passengers__gt=0)[:9]
+    return render(request,'users/landing.html', {'trips': trips})
 def login_view(request):
     if request.method == "POST":
         usern = request.POST['username']
         passw = request.POST['password']
         user = authenticate(username=usern,password=passw)
-        print(usern,passw)
         if user is not None:
             login(request,user)
             if request.user.is_authenticated:
@@ -41,7 +87,6 @@ def signup(request):
         email = request.POST['email']
         password1 = request.POST['password1']
         password2 = request.POST['password2']
-        print(username,email,password1,password2)
         if password1 != password2:
             messages.warning(request,"Please check your password")
             return render(request,'users/signup.html')
@@ -66,7 +111,7 @@ def createprofile(request):
         phone = request.POST['phone'] 
         profile_picture = request.FILES['profile_picture']
 
-        user_id = request.session.get('user_id')
+        user_id = request.session.get('user_id') or request.user.id
 
         if user_id is None:
             messages.warning(request,"Failed to create profile")
@@ -82,21 +127,41 @@ def createprofile(request):
             profile_picture=profile_picture
         )
         person.save()
-        del request.session['user_id']
+        request.session.pop('user_id', None)
+        if not request.user.is_authenticated:
+            login(request, person.user_cred_id)
         return redirect('home')
         
     return render(request, 'users/createprofile.html')
 
+@login_required
 def home(request):
-    requests = Request.objects.all()
-    return render(request, 'users/dashboard.html', {'requests': requests})
+    query = request.GET.get('q', '').strip()
+    requests = upcoming_trips()
+    if query:
+        requests = requests.filter(desc__icontains=query)
+    requests = list(requests)
+
+    people = people_by_user(trip.request_owner_id for trip in requests)
+    asked = {}
+    for status in Requested_users_status.objects.filter(user=request.user, request__in=requests):
+        asked[status.request_id] = status.status
+    for trip in requests:
+        trip.owner_person = people.get(trip.request_owner_id)
+        trip.asked = asked.get(trip.id)
+    return render(request, 'users/dashboard.html', {'requests': requests, 'query': query})
 
 def addrequest(request):
     return HttpResponse("addrequest")
 
+@login_required
 def myrequests(request):
     user_id = request.user.id
-    requests = Request.objects.filter(request_owner=user_id)
+    requests = attach_riders(Request.objects.filter(request_owner=user_id).order_by('trip_date_time'))
+    today = timezone.localdate()
+    for trip in requests:
+        trip.is_past = timezone.localtime(trip.trip_date_time).date() < today
+    requests.sort(key=lambda trip: trip.is_past)
     return render(request, 'users/myrequests_n.html', {'requests': requests})
     
 #---------working---------
@@ -111,9 +176,11 @@ def myrequests(request):
 #     })
 #----------------------------
 
+@login_required
 def myrequests_single(request):
     request_id = request.GET.get('request_id')
-    selected_request = get_object_or_404(Request, id=request_id)
+    selected_request = get_object_or_404(Request, id=request_id, request_owner=request.user)
+    attach_riders([selected_request])
 
     messages = Message.objects.filter(request_id=selected_request)
     senders = [msg.sender for msg in messages]
@@ -122,61 +189,79 @@ def myrequests_single(request):
     valid_sender_ids = set(user.id for status in statuses for user in status.user.all())
 
     newmessages = [msg for msg in messages if msg.sender.id in valid_sender_ids]
+    people = people_by_user(valid_sender_ids)
+    for msg in newmessages:
+        msg.person = people.get(msg.sender_id)
 
     return render(request, 'users/myrequests_single_n.html', {
         'selected_request': selected_request,
-        'messages': newmessages,
+        'asks': newmessages,
     })
 
 
-def accept_request(request):
-    if request.method == 'POST':
-        message_id = request.POST.get('message_id')
-        message = get_object_or_404(Message, id=message_id)
-        request_instance = message.request_id
-
-        # Perform logic to accept the request
-        if request_instance.no_passengers > 0:
-            # Deduct the number of passengers by 1
-            request_instance.no_passengers -= 1
-            request_instance.save()
-
-            # Set status as 1 for the user and the request
-            status = Requested_users_status.objects.get(user=message.sender, request=request_instance)
-            status.status = 1
+def answer_request(request, answer):
+    """Accept or decline a waiting request. Only the trip's owner can answer."""
+    message = get_object_or_404(
+        Message, id=request.POST.get('message_id'), request_id__request_owner=request.user)
+    trip = message.request_id
+    with transaction.atomic():
+        status = Requested_users_status.objects.filter(
+            user=message.sender, request=trip, status=WAITING).first()
+        if status is None:
+            messages.warning(request, "That request was already answered.")
+        elif answer == ACCEPTED and trip.no_passengers < 1:
+            messages.warning(request, "This cab is full, so nobody else can join.")
+        else:
+            if answer == ACCEPTED:
+                # Deduct the number of passengers by 1
+                trip.no_passengers -= 1
+                trip.save()
+            status.status = answer
             status.save()
-    return redirect('home')
-    
+    return redirect(trip_url(trip))
 
+
+@login_required
+@require_POST
+def accept_request(request):
+    return answer_request(request, ACCEPTED)
+
+
+@login_required
+@require_POST
 def decline_request(request):
-    if request.method == 'POST':
-        message_id = request.POST.get('message_id')
-        message = get_object_or_404(Message, id=message_id)
-        request_instance = message.request_id
+    return answer_request(request, DECLINED)
 
-        # Perform logic to decline the request
-        # Set status as -1 for the user and the request
-        status = Requested_users_status.objects.get(user=message.sender, request=request_instance)
-        status.status = -1
-        status.save()
-    return redirect('home')
-    
 
+@login_required
 def sent_requests_status(request):
-    return HttpResponse("sent_requests_status")
+    asks = list(Requested_users_status.objects
+                .filter(user=request.user)
+                .select_related('request__request_owner')
+                .order_by('request__trip_date_time'))
+    people = people_by_user(ask.request.request_owner_id for ask in asks)
+    for ask in asks:
+        ask.owner_person = people.get(ask.request.request_owner_id)
+    return render(request, 'users/sent_requests.html', {'asks': asks})
 
+@login_required
 def profile(request):
     user_id = request.user.id
-    person = Person.objects.get(user_cred_id=user_id)
+    person = Person.objects.filter(user_cred_id=user_id).first()
+    if person is None:
+        return redirect('createprofile')
     return render(request, 'users/profile_n.html', {'person': person})
 
  # Import the form you need to create
 
 
 
+@login_required
 def editprofile(request):
     user_id = request.user.id
-    person = Person.objects.get(user_cred_id=user_id)
+    person = Person.objects.filter(user_cred_id=user_id).first()
+    if person is None:
+        return redirect('createprofile')
 
     if request.method == 'POST':
         # Handle form submission
@@ -198,9 +283,12 @@ def editprofile(request):
 
 
 
+@require_POST
 def logout_view(request):
-    return HttpResponse("logout")
+    logout(request)
+    return redirect('landing')
 
+@login_required
 def addrequests(request):
     
     if request.method == 'POST':
@@ -223,8 +311,8 @@ def addrequests(request):
 
         new_request.save()
 
-        messages.success(request, 'Request added successfully!')
-        return redirect('profile')  # Redirect to the same page or any other desired page after saving the request
+        messages.success(request, 'Your trip is on the board.')
+        return redirect('myrequests')  # Redirect to the same page or any other desired page after saving the request
 
     return render(request, 'users/addrequests.html')  # Replace 'your_template_name' with the actual template name
 
@@ -267,22 +355,45 @@ def reset_password(request):
 from django.http import JsonResponse
 from .models import Message
 
+@login_required
 def send_message(request):
-    if request.method == 'POST' and request.is_ajax():
-        sender = request.user
-        receiver_id = request.POST.get('receiver_id')
-        request_id = request.POST.get('request_id')
-        message_text = request.POST.get('message')
+    """Ask to join a trip: stores the message and opens a waiting request."""
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
 
-        # Create a new message
+    def reply(error=None, message=None):
+        if is_ajax:
+            if error:
+                return JsonResponse({'status': 'error', 'message': error}, status=400)
+            return JsonResponse({'status': 'success', 'message_id': message.id})
+        if error:
+            messages.warning(request, error)
+        else:
+            messages.success(request, 'Your request is on its way.')
+        return redirect('home')
+
+    if request.method != 'POST':
+        return reply(error='Invalid request')
+
+    trip = get_object_or_404(Request, id=request.POST.get('request_id'))
+    message_text = request.POST.get('message', '').strip()
+
+    if trip.request_owner_id == request.user.id:
+        return reply(error='This is your own trip.')
+    if trip.no_passengers < 1:
+        return reply(error='This cab filled up. Try another trip.')
+    if not message_text or len(message_text) > 100:
+        return reply(error='Write a message of 1 to 100 characters.')
+    if Requested_users_status.objects.filter(user=request.user, request=trip).exists():
+        return reply(error='You already asked to join this trip.')
+
+    with transaction.atomic():
         message = Message.objects.create(
-            sender=sender,
-            receiver_id=receiver_id,
-            request_id=request_id,
+            sender=request.user,
+            receiver=trip.request_owner,
+            request_id=trip,
             message=message_text,
-            message_date=timezone.now()  # You may need to import timezone
+            message_date=timezone.localdate(),
         )
-
-        return JsonResponse({'status': 'success', 'message_id': message.id})
-
-    return JsonResponse({'status': 'error', 'message': 'Invalid request'})
+        status = Requested_users_status.objects.create(request=trip, status=WAITING)
+        status.user.add(request.user)
+    return reply(message=message)
